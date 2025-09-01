@@ -4,22 +4,47 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes; // ✅ Import this trait
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Sector extends Model
 {
-    use HasFactory, SoftDeletes; // ✅ Enable soft delete support
-
-    protected $table = 'sector';
+    use HasFactory, SoftDeletes;
 
     protected $fillable = [
         'sector_name',
         'status',
-        'created_by',
+        'created_by'
     ];
 
-    public function creator()
+    protected $casts = [
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime'
+    ];
+
+    // Relationships
+    public function users()
+    {
+        return $this->hasMany(User::class);
+    }
+
+    public function farmParcels()
+    {
+        return $this->hasMany(FarmParcel::class);
+    }
+
+    public function commodities()
+    {
+        return $this->hasMany(Commodity::class);
+    }
+
+    public function createdBy()
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    // Scopes
+    public function scopeActive($query)
+    {
+        return $query->where('status', 'active');
     }
 }

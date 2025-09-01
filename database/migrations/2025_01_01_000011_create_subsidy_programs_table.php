@@ -15,10 +15,12 @@ return new class extends Migration
             $table->date('start_date')->nullable();
             $table->date('end_date')->nullable();
             $table->enum('status', ['pending', 'ongoing', 'completed', 'cancelled'])->default('pending');
-            $table->boolean('is_approved')->default(false);
-            $table->enum('approval_status', ['pending', 'approved', 'denied'])->default('pending');
+            
+            // PROGRAM APPROVAL SYSTEM (CLEAN - NO DUPLICATES)
+            $table->enum('approval_status', ['pending', 'approved', 'rejected'])->default('pending');
             $table->foreignId('approved_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('approved_at')->nullable();
+            
             $table->foreignId('created_by')->constrained('users')->onDelete('cascade');
             $table->timestamps();
         });

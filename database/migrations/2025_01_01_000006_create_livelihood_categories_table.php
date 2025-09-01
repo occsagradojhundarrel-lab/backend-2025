@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('livelihood_categories', function (Blueprint $table) {
             $table->id();
-            $table->string('category_name', 100);
+            $table->string('category_name', 100); // Farmer, Farmworker, Fisherfolk, Agri Youth
             $table->text('description')->nullable();
             $table->timestamps();
         });

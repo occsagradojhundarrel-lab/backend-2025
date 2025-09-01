@@ -11,7 +11,6 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // Add foreign key constraint between inventory_stocks and program_beneficiary_items
         Schema::table('inventory_stocks', function (Blueprint $table) {
             $table->foreign('program_beneficiary_item_id')->references('id')->on('program_beneficiary_items')->nullOnDelete();
         });

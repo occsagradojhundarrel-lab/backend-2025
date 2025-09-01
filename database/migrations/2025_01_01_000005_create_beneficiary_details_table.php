@@ -6,9 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('beneficiary_details', function (Blueprint $table) {
@@ -68,13 +65,19 @@ return new class extends Migration
 
             // PROFILE COMPLETION & VERIFICATION SYSTEM
             $table->enum('profile_completion_status', [
-                'incomplete', 'completed', 'verified', 'needs_update'
-            ])->default('incomplete');
-            $table->decimal('completion_percentage', 5, 2)->default(0.00);
+                'pending', 'completed', 'verified', 'needs_update'
+            ])->default('pending');
+
             $table->boolean('is_profile_verified')->default(false);
             $table->text('verification_notes')->nullable();
             $table->timestamp('profile_verified_at')->nullable();
             $table->foreignId('profile_verified_by')->nullable()->constrained('users')->nullOnDelete();
+            
+            // INTERVIEW TRACKING (NEW)
+            $table->enum('interview_status', ['pending', 'interviewed', 'verified'])->default('pending');
+            $table->timestamp('interviewed_at')->nullable();
+            $table->foreignId('interviewed_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->text('interview_notes')->nullable();
             
             // DATA SOURCE & AUDIT TRACKING
             $table->enum('data_source', [
@@ -91,6 +94,7 @@ return new class extends Migration
             $table->unique(['system_generated_rsbsa_number'], 'bd_sys_rsbsa_unique');
             $table->index(['rsbsa_verification_status'], 'bd_rsbsa_status_idx');
             $table->index(['profile_completion_status'], 'bd_profile_status_idx');
+            $table->index(['interview_status'], 'bd_interview_status_idx');
             $table->index(['barangay'], 'bd_barangay_idx');
             $table->index(['is_profile_verified'], 'bd_verified_idx');
             $table->index(['data_source'], 'bd_data_source_idx');
@@ -100,9 +104,6 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('beneficiary_details');

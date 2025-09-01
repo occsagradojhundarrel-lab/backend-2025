@@ -14,6 +14,7 @@ class DatabaseSeeder extends Seeder
         // Seed in proper order to respect foreign key constraints
         $this->call([
             // Basic reference data
+            BasicDataSeeder::class,
             UsersSeeder::class,
             SectorSeeder::class,
             CommodityCategoriesSeeder::class,

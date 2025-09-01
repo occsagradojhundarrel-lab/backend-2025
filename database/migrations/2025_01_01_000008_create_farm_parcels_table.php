@@ -11,9 +11,10 @@ return new class extends Migration
         Schema::create('farm_parcels', function (Blueprint $table) {
             $table->id();
             $table->foreignId('farm_profile_id')->constrained('farm_profiles')->onDelete('cascade');
+            $table->foreignId('sector_id')->constrained('sectors')->onDelete('cascade');
             $table->string('parcel_number')->nullable();
             $table->string('barangay', 100);
-            $table->decimal('farm_area', 10, 2);
+            $table->decimal('total_farm_area', 10, 2); // Total parcel area
             
             // Tenure / Ownership
             $table->enum('tenure_type', ['registered_owner', 'tenant', 'lessee']);

@@ -36,10 +36,10 @@ class BeneficiaryAuthController extends Controller
         }
 
         $user = User::create([
-            'fname'           => $request->fname,
-            'mname'           => $request->mname,
-            'lname'           => $request->lname,
-            'extension_name'  => $request->extension_name,
+            'fname'           => strtoupper($request->fname),
+            'mname'           => $request->mname ? strtoupper($request->mname) : null,
+            'lname'           => strtoupper($request->lname),
+            'extension_name'  => $request->extension_name ? strtoupper($request->extension_name) : null,
             'username'        => $request->username,
             'email'           => $request->email,
             'phone_number'    => $request->phone_number,
@@ -61,43 +61,43 @@ class BeneficiaryAuthController extends Controller
     }
 
 
-  public function login(Request $request)
-{
-    $validator = Validator::make($request->all(), [
-        'emailOrUsername' => 'required|string',
-        'password'        => 'required|string',
-    ]);
+    public function login(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'emailOrUsername' => 'required|string',
+            'password'        => 'required|string',
+        ]);
 
-    if ($validator->fails()) {
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'errors'  => $validator->errors()
+            ], 422);
+        }
+
+        // Find user by username, phone, or email
+        $user = User::where('username', $request->emailOrUsername)
+                    ->orWhere('phone_number', $request->emailOrUsername)
+                    ->orWhere('email', $request->emailOrUsername)
+                    ->first();
+
+        if (!$user || !Hash::check($request->password, $user->password)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Invalid login credentials'
+            ], 401);
+        }
+
+        // Generate token
+        $token = $user->createToken('BeneficiaryToken')->plainTextToken;
+
         return response()->json([
-            'success' => false,
-            'errors'  => $validator->errors()
-        ], 422);
+            'success' => true,
+            'message' => 'Login successful',
+            'data'    => $user,
+            'token'   => $token
+        ]);
     }
-
-    // Find user by username, phone, or email
-    $user = User::where('username', $request->emailOrUsername)
-                ->orWhere('phone_number', $request->emailOrUsername)
-                ->orWhere('email', $request->emailOrUsername)
-                ->first();
-
-    if (!$user || !Hash::check($request->password, $user->password)) {
-        return response()->json([
-            'success' => false,
-            'message' => 'Invalid login credentials'
-        ], 401);
-    }
-
-    // Generate token
-    $token = $user->createToken('BeneficiaryToken')->plainTextToken;
-
-    return response()->json([
-        'success' => true,
-        'message' => 'Login successful',
-        'data'    => $user,
-        'token'   => $token
-    ]);
-}
 
 
 
@@ -149,14 +149,108 @@ class BeneficiaryAuthController extends Controller
     }
     
     public function logout(Request $request)
-{
-    $request->user()->currentAccessToken()->delete();
+    {
+        $request->user()->currentAccessToken()->delete();
 
-    return response()->json([
-        'success' => true,
-        'message' => 'Logged out successfully'
-    ]);
+        return response()->json([
+            'success' => true,
+            'message' => 'Logged out successfully'
+        ]);
+    }
+    
+    public function show($id)
+    {
+        try {
+            $user = User::findOrFail($id);
+            
+            // Return only necessary fields (names and basic info)
+            $userData = [
+                'id' => $user->id,
+                'fname' => $user->fname,
+                'mname' => $user->mname,
+                'lname' => $user->lname,
+                'extension_name' => $user->extension_name,
+                'username' => $user->username,
+                'email' => $user->email,
+                'phone_number' => $user->phone_number,
+                'role' => $user->role,
+                'status' => $user->status,
+            ];
+
+            return response()->json([
+                'success' => true,
+                'message' => 'User details retrieved successfully',
+                'data' => $userData
+            ], 200);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'User not found',
+                'error' => $e->getMessage()
+            ], 404);
+        }
+    }
+
+    /**
+     * Update the specified user (for updating names only)
+     */
+    public function update(Request $request, $id)
+    {
+        $validator = Validator::make($request->all(), [
+            'fname'          => 'required|string|max:50',
+            'mname'          => 'nullable|string|max:50',
+            'lname'          => 'required|string|max:50',
+            'extension_name' => 'nullable|string|max:10',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation failed',
+                'errors'  => $validator->errors()
+            ], 422);
+        }
+
+        try {
+            $user = User::findOrFail($id);
+            
+            // Ensure user can only update their own profile or admin can update any
+            $currentUser = auth()->user();
+            if ($currentUser->id != $id && $currentUser->role !== 'admin') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Unauthorized to update this user'
+                ], 403);
+            }
+
+            // Update only the name fields - CONVERT TO UPPERCASE
+            $user->update([
+                'fname' => strtoupper($request->fname),
+                'mname' => $request->mname ? strtoupper($request->mname) : null,
+                'lname' => strtoupper($request->lname),
+                'extension_name' => $request->extension_name ? strtoupper($request->extension_name) : null,
+                'updated_at' => now()
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'User names updated successfully',
+                'data' => [
+                    'id' => $user->id,
+                    'fname' => $user->fname,
+                    'mname' => $user->mname,
+                    'lname' => $user->lname,
+                    'extension_name' => $user->extension_name,
+                ]
+            ], 200);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to update user',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
 }
-
-}
-
